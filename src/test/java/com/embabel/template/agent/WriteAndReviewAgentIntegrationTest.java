@@ -4,15 +4,31 @@ import com.embabel.agent.api.common.autonomy.AgentInvocation;
 import com.embabel.agent.domain.io.UserInput;
 import com.embabel.agent.testing.integration.EmbabelMockitoIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.contains;
 
 /**
  * Use framework superclass to test the complete workflow of writing and reviewing a story.
- * This will run under Spring Boot against an AgentPlatform instance
- * that has loaded all our agents.
+ * This boots the Embabel agent platform under Spring Boot against an AgentPlatform
+ * instance that has loaded all our agents.
+ *
+ * <p>The platform eagerly validates that the configured default LLM is registered with
+ * the model provider during context refresh. With no {@code OPENAI_API_KEY} and no local
+ * model server running, the available-models list is empty and refresh fails before the
+ * {@code @MockitoBean LlmOperations} from the superclass can take effect (the
+ * {@code ModelProvider} factory method runs first and throws). The
+ * {@link EnabledIfEnvironmentVariable} guard runs this test only when a key is present
+ * (locally or via a GitHub Actions secret); CI without the secret skips it cleanly
+ * instead of failing the build.
+ *
+ * <p>To run this test on CI, add an {@code OPENAI_API_KEY} repository secret and set it
+ * as an env var on the test job. To run against a local Ollama instead, uncomment the
+ * model block in {@code src/main/resources/application.properties} and run locally with
+ * Ollama serving.
  */
+@EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")
 class StoryWriterIntegrationTest extends EmbabelMockitoIntegrationTest {
 
     @Test
